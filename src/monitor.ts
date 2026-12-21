@@ -9,10 +9,8 @@ import {
   PORT,
   POWER_OFF_ICON,
   POWER_ON_ICON,
-  REQUEST_TIMEOUT,
   RETRIES_MAX_COUNT,
   RETRIES_TIMEOUT,
-  TELEGRAM_API,
   TELEGRAM_BOT_TOKEN,
   TELEGRAM_CHAT_ID,
   TELEGRAM_UPDATE_CHAT_TITLE,
@@ -23,8 +21,9 @@ import {
   formatDuration,
   formatTime,
   loadLastStatus,
+  requestMessenger,
   saveLastStatus,
-} from "./helpers.js"
+} from "./helpers/index.js"
 import type { Host, PowerStatus } from "./types.js"
 
 async function checkPower(host: Host, wasOnline?: boolean) {
@@ -101,22 +100,16 @@ async function updateChatTitle(isOnline: boolean) {
   if (!TELEGRAM_UPDATE_CHAT_TITLE) return
 
   try {
-    const chat = await fetch(
-      `${TELEGRAM_API}/getChat?chat_id=${TELEGRAM_CHAT_ID}`
-    )
-    const { result } = (await chat.json()) as { result: { title: string } }
+    const { result } = await requestMessenger<{ title: string }>("getChat")
+    if (!result?.title) return
+
     const title = result.title.replace(
       new RegExp(`^(${CHAT_TITLE_ON_ICON}|${CHAT_TITLE_OFF_ICON})\\s*`, "u"),
       ""
     )
 
-    await fetch(`${TELEGRAM_API}/setChatTitle`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: TELEGRAM_CHAT_ID,
-        title: `${isOnline ? CHAT_TITLE_ON_ICON : CHAT_TITLE_OFF_ICON} ${title}`,
-      }),
+    await requestMessenger("setChatTitle", {
+      title: `${isOnline ? CHAT_TITLE_ON_ICON : CHAT_TITLE_OFF_ICON} ${title}`,
     })
   } catch (error) {
     console.error(`❌ Updating chat title failed: ${(error as Error).message}.`)
@@ -127,22 +120,11 @@ async function sendNotification(message: string, retries = 0) {
   console.log("🌀 Sending notification...")
 
   try {
-    const response = await fetch(`${TELEGRAM_API}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: TELEGRAM_CHAT_ID,
-        text: message,
-        parse_mode: "HTML",
-        disable_notification: checkIsNight(),
-      }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT),
+    const data = await requestMessenger("sendMessage", {
+      text: message,
+      parse_mode: "HTML",
+      disable_notification: checkIsNight(),
     })
-
-    const data = (await response.json()) as {
-      ok: boolean
-      description?: string
-    }
 
     if (!data.ok) throw Error(data.description)
 
@@ -174,7 +156,7 @@ async function run() {
   const host: Host = { ip: IP, port: PORT }
   const checkStartedAt = Date.now()
 
-  let lastStatus = await loadLastStatus()
+  let lastStatus = loadLastStatus()
   let lastCheck: boolean | undefined
   let checksCount = 0
 
@@ -203,7 +185,7 @@ async function run() {
           isOnline,
           statusChangedAt: new Date(statusChangedAt).toISOString(),
         }
-        await saveLastStatus(lastStatus)
+        saveLastStatus(lastStatus)
       }
     }
 
