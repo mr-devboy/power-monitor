@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.5.0](https://github.com/mr-devboy/power-monitor/compare/v2.4.0...v2.5.0) (2026-12-21)
+
+
+### Features
+
+* delete service message after chat title update ([fa4731e](https://github.com/mr-devboy/power-monitor/commit/fa4731eeda9306b35a2eeef30337a11e58007375))
+
+
+### Code Refactoring
+
+* extract messenger request and json file helpers ([eb95b9e](https://github.com/mr-devboy/power-monitor/commit/eb95b9ef7e820ece440271ce9b193523472e1838))
+
 ## [2.4.0](https://github.com/mr-devboy/power-monitor/compare/v2.3.0...v2.4.0) (2026-11-11)
 
 
