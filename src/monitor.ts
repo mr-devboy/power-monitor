@@ -11,6 +11,7 @@ import {
   POWER_ON_ICON,
   RETRIES_MAX_COUNT,
   RETRIES_TIMEOUT,
+  SERVICE_MESSAGES_LOOKUP_COUNT,
   TELEGRAM_BOT_TOKEN,
   TELEGRAM_CHAT_ID,
   TELEGRAM_UPDATE_CHAT_TITLE,
@@ -111,8 +112,33 @@ async function updateChatTitle(isOnline: boolean) {
     await requestMessenger("setChatTitle", {
       title: `${isOnline ? CHAT_TITLE_ON_ICON : CHAT_TITLE_OFF_ICON} ${title}`,
     })
+
+    await deleteServiceMessages()
   } catch (error) {
     console.error(`❌ Updating chat title failed: ${(error as Error).message}.`)
+  }
+}
+
+type ChannelPost = {
+  message_id: number
+  chat: { id: number }
+  pinned_message?: unknown
+  new_chat_title?: string
+}
+
+async function deleteServiceMessages() {
+  const { result = [] } = await requestMessenger<
+    { channel_post?: ChannelPost }[]
+  >("getUpdates", {
+    offset: -SERVICE_MESSAGES_LOOKUP_COUNT,
+    allowed_updates: ["channel_post"],
+  })
+  for (const { channel_post: post } of result) {
+    if (!post?.pinned_message && !post?.new_chat_title) continue
+    await requestMessenger("deleteMessage", {
+      chat_id: post.chat.id,
+      message_id: post.message_id,
+    })
   }
 }
 

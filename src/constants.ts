@@ -14,6 +14,8 @@ const ARTIFACTS_DIR = path.resolve("artifacts")
 
 export const STATUS_ARTIFACT_FILE = path.join(ARTIFACTS_DIR, "status.json")
 
+export const SERVICE_MESSAGES_LOOKUP_COUNT = 10
+
 export const REQUEST_TIMEOUT = 5 * 1_000 // 5 seconds
 export const RETRIES_MAX_COUNT = 5
 export const RETRIES_TIMEOUT = 5 * 1_000 // 5 seconds
